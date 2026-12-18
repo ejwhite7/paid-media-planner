@@ -43,6 +43,22 @@ Then run `/paid-media-planner:open`, optionally followed by what the campaign is
 The instant checks flag missing pieces, text over each network's limit, leftover lorem ipsum, ad sets with the same
 targeting, budget spread too thin, and ads on a network their campaign doesn't run.
 
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/paid-media-planner:open [brief]` | Open the canvas; with a brief, build the plan straight away |
+| `/paid-media-planner:new <brief>` | Build a plan from a description without opening the canvas |
+| `/paid-media-planner:list` | Your plans with networks, budgets and node counts |
+| `/paid-media-planner:validate [plan]` | The instant checks, grouped by severity with the fix for each |
+| `/paid-media-planner:review [plan] [focus]` | A senior strategist's review, pinned to each node |
+| `/paid-media-planner:improve [plan] <nodes>` | Change only the named nodes, with the reason noted on each |
+| `/paid-media-planner:copy [plan] [ads]` | Finished copy within each network's limits |
+| `/paid-media-planner:creative [plan] [ads]` | Finished creative from the image and video tools your session has |
+| `/paid-media-planner:share [plan]` | The hand-off pack, PDF, Excel, CSV and a private claude.ai link |
+
+The middle five run the same requests as the canvas's **Ask Claude** buttons, from chat.
+
 ## How it fits together
 
 ```text
@@ -80,22 +96,27 @@ npm test
 Everything stays on your machine unless you choose to share it.
 
 - **A local web server.** `/paid-media-planner:open` has Claude start `node tools/canvas.mjs`, which listens on
-  `127.0.0.1:4720` only and refuses requests addressed to any other host. It has no dependencies and makes no outbound
-  requests.
+  `127.0.0.1:4720` only and refuses requests addressed to any other host. It has no dependencies. Its only outbound
+  requests are the optional ad-account import below.
 - **Local files.** Plans are JSON files in `~/.paid-media-planner/plans/`. Images and video you add go in
   `~/.paid-media-planner/assets/`, and positioning files in `~/.paid-media-planner/context/`. A request queued from the canvas is written to `~/.paid-media-planner/request.json`.
   Exports go to `~/.paid-media-planner/exports/` unless you choose another folder.
 - **One hook.** On `UserPromptSubmit`, `tools/canvas-context.mjs` reads `request.json`. If a request is waiting, it adds
-  that request to the message you're sending, once, and marks it delivered. It never blocks a message, and it sends
-  nothing anywhere else.
+  that request to the message you're sending, once, and marks it delivered. If you set the optional **Composio API key**
+  setting, the hook also posts that key to the planner running on `127.0.0.1`, so the import can use it. It never
+  blocks a message, and it sends nothing to any other host.
 - **A headless browser, for the PDF only.** When you download the slide-deck PDF, the server prints it with Chrome,
   Edge, Chromium or Brave if one is installed (or Playwright's copy), run headless on a temporary file and closed
   straight after. Without one, the deck opens in your browser to print to PDF, or run
   `npx -y playwright@1.56.1 install chromium-headless-shell` once to give it Playwright's headless browser.
 - **Fonts in exported packs.** The exported HTML loads Manrope and DM Mono from Google Fonts when someone opens it. The
   canvas itself uses copies bundled with the plugin.
-- **No credentials.** The plugin never asks for or stores API keys. Design creative uses only the tools you have
-  already set up in your Claude session, and generated files are attached to the plan locally.
+- **One optional credential.** The only key the plugin uses is the optional **Composio API key** setting, kept in your
+  system's secure credential store by Claude Code and in the planner's memory while it runs; it is never written to
+  disk by the plugin. With it, **Import from an ad account** calls Composio's API (`backend.composio.dev`) to read your
+  ad accounts' active campaigns, ad sets and ads, read-only, under Composio's terms. Nothing is sent to GrowthCast.
+  Design creative uses only the tools you have already set up in your Claude session, and generated files are attached
+  to the plan locally.
 - **Sharing is opt-in.** A private claude.ai link is created only when you run `/paid-media-planner:share` or press
   **Ask Claude** in the Share dialog, and only after you've reviewed the plan.
 
